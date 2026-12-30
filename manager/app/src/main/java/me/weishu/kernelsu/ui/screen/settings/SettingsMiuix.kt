@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
@@ -27,6 +28,8 @@ import me.weishu.kernelsu.ui.component.dialog.rememberLoadingDialog
 import me.weishu.kernelsu.ui.component.miuix.SendLogDialog
 import me.weishu.kernelsu.ui.component.uninstalldialog.UninstallDialog
 import me.weishu.kernelsu.ui.theme.LocalEnableBlur
+import me.weishu.kernelsu.ui.theme.LocalWallpaperActive
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import me.weishu.kernelsu.ui.util.LocalPageBackdrop
 import me.weishu.kernelsu.ui.util.overScrollTopAppBar
 import me.weishu.kernelsu.ui.util.rememberBlurBackdrop
@@ -59,6 +62,7 @@ fun SettingPagerMiuix(
     val showSendLogDialog = rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
+        containerColor = if (LocalWallpaperActive.current) Color.Transparent else MiuixTheme.colorScheme.surface,
         topBar = {
             GlassTopAppBar(
                 expandable = !shouldShowSplitPane(),

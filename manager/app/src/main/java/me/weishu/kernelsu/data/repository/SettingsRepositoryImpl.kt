@@ -74,6 +74,26 @@ class SettingsRepositoryImpl : SettingsRepository {
         get() = prefs.getString("color_spec", ColorSpec.SpecVersion.SPEC_2025.name) ?: ColorSpec.SpecVersion.SPEC_2025.name
         set(value) = prefs.edit { putString("color_spec", value) }
 
+    override var wallpaperEnabled: Boolean
+        get() = prefs.getBoolean("wallpaper_enabled", false)
+        set(value) = prefs.edit { putBoolean("wallpaper_enabled", value) }
+
+    override var wallpaperPath: String
+        get() = prefs.getString("wallpaper_path", "") ?: ""
+        set(value) = prefs.edit { putString("wallpaper_path", value) }
+
+    override var wallpaperVersion: Long
+        get() = prefs.getLong("wallpaper_version", 0L)
+        set(value) = prefs.edit { putLong("wallpaper_version", value) }
+
+    override var wallpaperOpacity: Float
+        get() = prefs.getFloat("wallpaper_opacity", 0.85f).coerceIn(0.1f, 1.0f)
+        set(value) = prefs.edit { putFloat("wallpaper_opacity", value.coerceIn(0.1f, 1.0f)) }
+
+    override var wallpaperScrimAlpha: Float
+        get() = prefs.getFloat("wallpaper_scrim_alpha", 0.35f).coerceIn(0.0f, 0.85f)
+        set(value) = prefs.edit { putFloat("wallpaper_scrim_alpha", value.coerceIn(0.0f, 0.85f)) }
+
     override var enablePredictiveBack: Boolean
         get() = prefs.getBoolean("enable_predictive_back", false)
         set(value) = prefs.edit { putBoolean("enable_predictive_back", value) }

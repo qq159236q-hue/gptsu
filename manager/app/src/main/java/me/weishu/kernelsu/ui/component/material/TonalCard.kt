@@ -14,13 +14,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import me.weishu.kernelsu.ui.theme.LocalWallpaperActive
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun TonalCard(
     modifier: Modifier = Modifier,
-    containerColor: Color = MaterialTheme.colorScheme.surfaceBright,
-    contentColor: Color = contentColorFor(containerColor),
+    containerColor: Color = if (LocalWallpaperActive.current) MaterialTheme.colorScheme.surfaceBright.copy(alpha = 0.82f) else MaterialTheme.colorScheme.surfaceBright,
+    contentColor: Color = if (LocalWallpaperActive.current) MaterialTheme.colorScheme.onSurface else contentColorFor(containerColor),
     shape: Shape = MaterialTheme.shapes.large,
     enabled: Boolean = true,
     onClick: (() -> Unit)? = null,

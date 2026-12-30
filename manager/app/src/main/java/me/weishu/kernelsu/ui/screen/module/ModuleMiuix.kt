@@ -100,6 +100,7 @@ import me.weishu.kernelsu.ui.component.miuix.GlassSearchButton
 import me.weishu.kernelsu.ui.component.miuix.SearchPager
 import me.weishu.kernelsu.ui.component.miuix.searchPageModifier
 import me.weishu.kernelsu.ui.theme.LocalEnableBlur
+import me.weishu.kernelsu.ui.theme.LocalWallpaperActive
 import me.weishu.kernelsu.ui.theme.LocalModuleDescriptionMaxLines
 import me.weishu.kernelsu.ui.theme.isInDarkTheme
 import me.weishu.kernelsu.ui.util.LocalPageBackdrop
@@ -249,6 +250,7 @@ fun ModulePagerMiuix(
     Box(Modifier.fillMaxSize()) {
         Scaffold(
             modifier = searchStatus.searchPageModifier(),
+            containerColor = if (LocalWallpaperActive.current) Color.Transparent else colorScheme.surface,
             topBar = {
                 val overlap = rememberTopBarOverlap(listState, scrollBehavior, !uiState.magiskInstalled && modules.isNotEmpty())
                 GlassTopAppBar(

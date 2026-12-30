@@ -60,6 +60,7 @@ import me.weishu.kernelsu.ui.component.miuix.SearchPager
 import me.weishu.kernelsu.ui.component.miuix.searchPageModifier
 import me.weishu.kernelsu.ui.component.statustag.StatusTag
 import me.weishu.kernelsu.ui.theme.LocalEnableBlur
+import me.weishu.kernelsu.ui.theme.LocalWallpaperActive
 import me.weishu.kernelsu.ui.theme.isInDarkTheme
 import me.weishu.kernelsu.ui.util.horizontalOnly
 import me.weishu.kernelsu.ui.util.overScrollTopAppBar
@@ -112,6 +113,7 @@ fun SuperUserPagerMiuix(
     Box(Modifier.fillMaxSize()) {
         Scaffold(
             modifier = searchStatus.searchPageModifier(),
+            containerColor = if (LocalWallpaperActive.current) Color.Transparent else colorScheme.surface,
             topBar = {
                 val overlap = rememberTopBarOverlap(lazyListState, scrollBehavior)
                 GlassTopAppBar(

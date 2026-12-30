@@ -376,4 +376,18 @@
     <string name="script_param_below_min">Must be at least %d</string>
     <string name="script_param_above_max">Must be at most %d</string>
     <string name="script_param_invalid">Invalid value</string>
+    <string name="settings_theme_group_wallpaper">Custom Wallpaper</string>
+    <string name="settings_wallpaper_enable">Enable custom wallpaper</string>
+    <string name="settings_wallpaper_enable_summary">Display a custom photo as the app background</string>
+    <string name="settings_wallpaper_pick">Choose photo</string>
+    <string name="settings_wallpaper_pick_summary">Pick an image from your gallery</string>
+    <string name="settings_wallpaper_clear">Reset wallpaper</string>
+    <string name="settings_wallpaper_clear_summary">Remove custom wallpaper and restore defaults</string>
+    <string name="settings_wallpaper_opacity">Wallpaper opacity</string>
+    <string name="settings_wallpaper_opacity_summary">Adjust the transparency of the background photo</string>
+    <string name="settings_wallpaper_scrim">Overlay dimness</string>
+    <string name="settings_wallpaper_scrim_summary">Adjust overlay strength to keep text readable</string>
+    <string name="settings_wallpaper_updated">Wallpaper updated</string>
+    <string name="settings_wallpaper_failed">Failed to load selected image</string>
+    <string name="settings_wallpaper_cleared">Wallpaper reset to default</string>
 </resources>

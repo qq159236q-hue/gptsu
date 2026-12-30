@@ -12,6 +12,7 @@ import me.weishu.kernelsu.data.repository.SettingsRepositoryImpl
 import me.weishu.kernelsu.ksuApp
 import me.weishu.kernelsu.ui.UiMode
 import me.weishu.kernelsu.ui.theme.ThemeController
+import me.weishu.kernelsu.ui.theme.WallpaperConfig
 
 class MainActivityViewModel(
     savedStateHandle: SavedStateHandle,
@@ -45,6 +46,13 @@ class MainActivityViewModel(
     private fun readUiState(): MainActivityUiState {
         return MainActivityUiState(
             appSettings = ThemeController.getAppSettings(),
+            wallpaperConfig = WallpaperConfig(
+                enabled = settingRepo.wallpaperEnabled,
+                path = settingRepo.wallpaperPath,
+                version = settingRepo.wallpaperVersion,
+                opacity = settingRepo.wallpaperOpacity,
+                scrimAlpha = settingRepo.wallpaperScrimAlpha,
+            ),
             pageScale = settingRepo.pageScale,
             enableBlur = settingRepo.enableBlur,
             enableFloatingBottomBar = settingRepo.enableFloatingBottomBar,
@@ -63,6 +71,11 @@ class MainActivityViewModel(
             "key_color",
             "color_style",
             "color_spec",
+            "wallpaper_enabled",
+            "wallpaper_path",
+            "wallpaper_version",
+            "wallpaper_opacity",
+            "wallpaper_scrim_alpha",
             "page_scale",
             "module_description_max_lines",
             "enable_blur",

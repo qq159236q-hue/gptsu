@@ -32,4 +32,9 @@ data class ColorPaletteScreenActions(
     val onSetPagerInterceptionMode: (Int) -> Unit,
     val onSetPageScale: (Float) -> Unit,
     val onSetModuleDescriptionMaxLines: (Int) -> Unit,
+    val onSetWallpaperEnabled: (Boolean) -> Unit,
+    val onPickWallpaper: () -> Unit,
+    val onClearWallpaper: () -> Unit,
+    val onSetWallpaperOpacity: (Float) -> Unit,
+    val onSetWallpaperScrimAlpha: (Float) -> Unit,
 )

@@ -5,6 +5,7 @@ import android.os.Build
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -44,19 +45,26 @@ import androidx.compose.material.icons.filled.Brightness7
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.rounded.AspectRatio
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Contrast
+import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.DesignServices
+import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.Opacity
 import androidx.compose.material.icons.rounded.Pin
 import androidx.compose.material.icons.rounded.Style
 import androidx.compose.material.icons.rounded.Swipe
 import androidx.compose.material.icons.rounded.ViewCarousel
+import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.material3.rememberTopAppBarState
@@ -65,6 +73,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -73,10 +82,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -104,6 +115,7 @@ import me.weishu.kernelsu.ui.component.material.expressiveTopAppBarColors
 import me.weishu.kernelsu.ui.theme.ColorButtonPalette
 import me.weishu.kernelsu.ui.theme.ColorMode
 import me.weishu.kernelsu.ui.theme.PaletteStyle
+import me.weishu.kernelsu.ui.theme.WallpaperStorage
 import me.weishu.kernelsu.ui.theme.computeColorButtonPalette
 import me.weishu.kernelsu.ui.theme.keyColorOptions
 import me.weishu.kernelsu.ui.theme.resolveDefaultSeedColor
@@ -296,6 +308,10 @@ fun ColorPaletteScreenMaterial(
             }
 
             item {
+                CustomWallpaperCardMaterial(uiState = uiState, actions = actions, isDark = isDark)
+            }
+
+            item {
                 SegmentedColumn(
                     modifier = Modifier.padding(horizontal = 16.dp),
                     content = listOf(
@@ -469,6 +485,192 @@ fun ColorPaletteScreenMaterial(
 
             item {
                 Spacer(modifier = Modifier.height(16.dp + navBars.calculateBottomPadding() + captionBar.calculateBottomPadding()))
+            }
+        }
+    }
+}
+
+@Composable
+private fun CustomWallpaperCardMaterial(
+    uiState: me.weishu.kernelsu.ui.screen.settings.SettingsUiState,
+    actions: ColorPaletteScreenActions,
+    isDark: Boolean,
+) {
+    val hasFile = uiState.wallpaperPath.isNotBlank()
+    val previewBitmap by produceState<ImageBitmap?>(
+        initialValue = null,
+        key1 = uiState.wallpaperPath,
+        key2 = uiState.wallpaperVersion,
+    ) {
+        value = if (hasFile) WallpaperStorage.loadImageBitmap(uiState.wallpaperPath, maxDim = 720) else null
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        SegmentedColumn(
+            content = listOf(
+                {
+                    SegmentedSwitchItem(
+                        icon = Icons.Rounded.Wallpaper,
+                        title = stringResource(R.string.settings_wallpaper_enable),
+                        summary = stringResource(R.string.settings_wallpaper_enable_summary),
+                        checked = uiState.wallpaperEnabled && hasFile,
+                        onCheckedChange = { checked ->
+                            if (checked && !hasFile) {
+                                actions.onPickWallpaper()
+                            } else {
+                                actions.onSetWallpaperEnabled(checked)
+                            }
+                        }
+                    )
+                },
+            )
+        )
+
+        TonalCard {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                val preview = previewBitmap
+                if (preview != null) {
+                    val scrimBase = if (isDark) Color.Black else Color.White
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(140.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(scrimBase)
+                            .clickable(onClick = actions.onPickWallpaper),
+                    ) {
+                        Image(
+                            bitmap = preview,
+                            contentDescription = stringResource(R.string.settings_wallpaper_pick),
+                            contentScale = ContentScale.Crop,
+                            alpha = uiState.wallpaperOpacity.coerceIn(0.1f, 1f),
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(scrimBase.copy(alpha = uiState.wallpaperScrimAlpha.coerceIn(0f, 0.85f)))
+                        )
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    FilledTonalButton(
+                        onClick = actions.onPickWallpaper,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Image,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(stringResource(R.string.settings_wallpaper_pick))
+                    }
+                    if (hasFile) {
+                        TextButton(onClick = actions.onClearWallpaper) {
+                            Icon(
+                                imageVector = Icons.Rounded.DeleteOutline,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(stringResource(R.string.settings_wallpaper_clear))
+                        }
+                    }
+                }
+
+                if (hasFile) {
+                    val opacitySliderState = rememberSliderState(
+                        value = uiState.wallpaperOpacity,
+                        trackRange = 0.1f..1.0f,
+                    )
+                    LaunchedEffect(uiState.wallpaperOpacity) {
+                        opacitySliderState.value = uiState.wallpaperOpacity
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                Icons.Rounded.Opacity,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(20.dp),
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = stringResource(R.string.settings_wallpaper_opacity),
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Text(
+                                text = "${(opacitySliderState.value * 100).roundToInt()}%",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Slider(
+                            state = opacitySliderState,
+                            onValueChange = { opacitySliderState.value = it },
+                            onValueChangeFinished = { actions.onSetWallpaperOpacity(opacitySliderState.value) },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+
+                    val scrimSliderState = rememberSliderState(
+                        value = uiState.wallpaperScrimAlpha,
+                        trackRange = 0.0f..0.85f,
+                    )
+                    LaunchedEffect(uiState.wallpaperScrimAlpha) {
+                        scrimSliderState.value = uiState.wallpaperScrimAlpha
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                Icons.Rounded.Contrast,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(20.dp),
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = stringResource(R.string.settings_wallpaper_scrim),
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Text(
+                                text = "${(scrimSliderState.value * 100).roundToInt()}%",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Slider(
+                            state = scrimSliderState,
+                            onValueChange = { scrimSliderState.value = it },
+                            onValueChangeFinished = { actions.onSetWallpaperScrimAlpha(scrimSliderState.value) },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
             }
         }
     }

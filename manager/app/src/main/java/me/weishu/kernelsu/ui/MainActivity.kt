@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.systemBars
@@ -42,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -106,6 +108,10 @@ import me.weishu.kernelsu.ui.theme.LocalEnableBlur
 import me.weishu.kernelsu.ui.theme.LocalEnableFloatingBottomBar
 import me.weishu.kernelsu.ui.theme.LocalEnableNavigationBadge
 import me.weishu.kernelsu.ui.theme.LocalModuleDescriptionMaxLines
+import me.weishu.kernelsu.ui.theme.LocalWallpaperActive
+import me.weishu.kernelsu.ui.theme.LocalWallpaperConfig
+import me.weishu.kernelsu.ui.theme.WallpaperBackground
+import me.weishu.kernelsu.ui.theme.rememberHasWallpaper
 import me.weishu.kernelsu.ui.util.LocalPageBackdrop
 import me.weishu.kernelsu.ui.util.getSuperuserCount
 import me.weishu.kernelsu.ui.util.install
@@ -157,6 +163,8 @@ class MainActivity : ComponentActivity() {
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
             val selectedMainPage by viewModel.selectedMainPage.collectAsStateWithLifecycle()
             val appSettings = uiState.appSettings
+            val wallpaperConfig = uiState.wallpaperConfig
+            val hasWallpaper = rememberHasWallpaper(wallpaperConfig)
             val uiMode = uiState.uiMode
             val darkMode = appSettings.colorMode.isDark || (appSettings.colorMode.isSystem && isSystemInDarkTheme())
 
@@ -200,6 +208,8 @@ class MainActivity : ComponentActivity() {
                 LocalEnableFloatingBottomBar provides uiState.enableFloatingBottomBar,
                 LocalEnableNavigationBadge provides uiState.enableNavigationBadge,
                 LocalModuleDescriptionMaxLines provides uiState.moduleDescriptionMaxLines,
+                LocalWallpaperConfig provides wallpaperConfig,
+                LocalWallpaperActive provides hasWallpaper,
                 LocalUiMode provides uiMode,
             ) {
                 KernelSUTheme(appSettings = appSettings, uiMode = uiMode) {
@@ -299,23 +309,34 @@ class MainActivity : ComponentActivity() {
                         }
                     }
 
-                    when (uiMode) {
-                        UiMode.Material -> androidx.compose.material3.Scaffold(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainer
-                        ) {
-                            IntentDispatcher(intentChannel = intentChannel)
-                            navDisplay()
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        if (hasWallpaper) {
+                            WallpaperBackground(
+                                config = wallpaperConfig,
+                                darkTheme = darkMode,
+                                modifier = Modifier.fillMaxSize(),
+                            )
                         }
+                        when (uiMode) {
+                            UiMode.Material -> androidx.compose.material3.Scaffold(
+                                containerColor = if (hasWallpaper) Color.Transparent else MaterialTheme.colorScheme.surfaceContainer
+                            ) {
+                                IntentDispatcher(intentChannel = intentChannel)
+                                navDisplay()
+                            }
 
-                        UiMode.Miuix -> {
-                            val pageBackdrop = rememberBlurBackdrop(uiState.enableBlur)
-                            Scaffold {
-                                CompositionLocalProvider(LocalPageBackdrop provides pageBackdrop) {
-                                    GlassModalFocusHost(activeDestination = navigator.current()) {
-                                        IntentDispatcher(intentChannel = intentChannel)
-                                        GlassMenuHost {
-                                            Box(Modifier.then(if (pageBackdrop != null) Modifier.layerBackdrop(pageBackdrop) else Modifier)) {
-                                                navDisplay()
+                            UiMode.Miuix -> {
+                                val pageBackdrop = rememberBlurBackdrop(uiState.enableBlur)
+                                Scaffold(
+                                    containerColor = if (hasWallpaper) Color.Transparent else MiuixTheme.colorScheme.surface
+                                ) {
+                                    CompositionLocalProvider(LocalPageBackdrop provides pageBackdrop) {
+                                        GlassModalFocusHost(activeDestination = navigator.current()) {
+                                            IntentDispatcher(intentChannel = intentChannel)
+                                            GlassMenuHost {
+                                                Box(Modifier.then(if (pageBackdrop != null) Modifier.layerBackdrop(pageBackdrop) else Modifier)) {
+                                                    navDisplay()
+                                                }
                                             }
                                         }
                                     }
@@ -383,6 +404,7 @@ fun MainScreen(
     val interceptPagerGestures = pagerMode == PagerInterceptionMode.CrossAxis
 
     val enableNavigationBadge = LocalEnableNavigationBadge.current
+    val hasWallpaper = LocalWallpaperActive.current
     val badgeEnabled = enableNavigationBadge && isFullFeatured
     val moduleUiState by moduleViewModel.uiState.collectAsStateWithLifecycle()
 
@@ -428,9 +450,10 @@ fun MainScreen(
     } else {
         NavigationBadgeState()
     }
-    val surfaceColor = when (uiMode) {
-        UiMode.Material -> MaterialTheme.colorScheme.surface // Blur is not used in Material, this is just a placeholder
-        UiMode.Miuix -> MiuixTheme.colorScheme.surface
+    val surfaceColor = when {
+        hasWallpaper -> Color.Transparent
+        uiMode == UiMode.Material -> MaterialTheme.colorScheme.surface // Blur is not used in Material, this is just a placeholder
+        else -> MiuixTheme.colorScheme.surface
     }
     val blurBackdrop = rememberBlurBackdrop(uiMode == UiMode.Miuix && enableBlur && !useNavigationRail && !enableFloatingBottomBar)
 
@@ -502,7 +525,7 @@ fun MainScreen(
 
             when (uiMode) {
                 UiMode.Material -> androidx.compose.material3.Scaffold(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainer
+                    containerColor = if (hasWallpaper) Color.Transparent else MaterialTheme.colorScheme.surfaceContainer
                 ) {
                     Row {
                         if (materialRailState != null) {
@@ -518,7 +541,10 @@ fun MainScreen(
                     }
                 }
 
-                UiMode.Miuix -> Scaffold(popupHost = {}) { _ ->
+                UiMode.Miuix -> Scaffold(
+                    popupHost = {},
+                    containerColor = if (hasWallpaper) Color.Transparent else MiuixTheme.colorScheme.surface
+                ) { _ ->
                     if (glassRailState != null) {
                         NavigationRailMiuix(navigationBadge, glassRailState) { pagerContent(navBarBottomPadding) }
                     } else {
@@ -543,12 +569,16 @@ fun MainScreen(
             when (uiMode) {
                 UiMode.Material -> androidx.compose.material3.Scaffold(
                     bottomBar = bottomBar,
-                    containerColor = MaterialTheme.colorScheme.surfaceContainer
+                    containerColor = if (hasWallpaper) Color.Transparent else MaterialTheme.colorScheme.surfaceContainer
                 ) { innerPadding ->
                     pagerContent(innerPadding.calculateBottomPadding())
                 }
 
-                UiMode.Miuix -> Scaffold(bottomBar = bottomBar, popupHost = {}) { innerPadding ->
+                UiMode.Miuix -> Scaffold(
+                    bottomBar = bottomBar,
+                    popupHost = {},
+                    containerColor = if (hasWallpaper) Color.Transparent else MiuixTheme.colorScheme.surface
+                ) { innerPadding ->
                     pagerContent(innerPadding.calculateBottomPadding())
                 }
             }

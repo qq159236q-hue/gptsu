@@ -4,6 +4,9 @@ import android.os.Build
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,6 +38,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -44,8 +48,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -59,7 +65,9 @@ import me.weishu.kernelsu.ui.component.miuix.ScaleDialog
 import me.weishu.kernelsu.ui.theme.AppSettings
 import me.weishu.kernelsu.ui.theme.ColorMode
 import me.weishu.kernelsu.ui.theme.LocalEnableBlur
+import me.weishu.kernelsu.ui.theme.LocalWallpaperActive
 import me.weishu.kernelsu.ui.theme.PaletteStyle
+import me.weishu.kernelsu.ui.theme.WallpaperStorage
 import me.weishu.kernelsu.ui.theme.keyColorOptions
 import me.weishu.kernelsu.ui.theme.rememberMiuixThemeController
 import me.weishu.kernelsu.ui.theme.withPureBlackBackground
@@ -106,6 +114,7 @@ fun ColorPaletteScreenMiuix(
     val wide = shouldShowSplitPane()
 
     Scaffold(
+        containerColor = if (LocalWallpaperActive.current) Color.Transparent else colorScheme.surface,
         topBar = {
             GlassTopAppBar(
                 backdrop = backdrop,
@@ -227,6 +236,110 @@ fun ColorPaletteScreenMiuix(
                                     onCheckedChange = actions.onSetMiuixPureBlack,
                                 )
                             }
+                        }
+                    }
+                }
+                item(key = "wallpaper") {
+                    val hasFile = uiState.wallpaperPath.isNotBlank()
+                    val isDark = state.currentColorMode.usesDarkColors()
+                    val previewBitmap by produceState<ImageBitmap?>(
+                        initialValue = null,
+                        key1 = uiState.wallpaperPath,
+                        key2 = uiState.wallpaperVersion,
+                    ) {
+                        value = if (hasFile) WallpaperStorage.loadImageBitmap(uiState.wallpaperPath, maxDim = 720) else null
+                    }
+                    ThemeSettingsGroup(R.string.settings_theme_group_wallpaper) {
+                        SwitchPreference(
+                            title = stringResource(R.string.settings_wallpaper_enable),
+                            summary = stringResource(R.string.settings_wallpaper_enable_summary),
+                            checked = uiState.wallpaperEnabled && hasFile,
+                            onCheckedChange = { checked ->
+                                if (checked && !hasFile) {
+                                    actions.onPickWallpaper()
+                                } else {
+                                    actions.onSetWallpaperEnabled(checked)
+                                }
+                            },
+                        )
+                        val preview = previewBitmap
+                        if (preview != null) {
+                            val scrimBase = if (isDark) Color.Black else Color.White
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                                    .height(140.dp)
+                                    .squircleClip(16.dp)
+                                    .background(scrimBase)
+                                    .clickable(onClick = actions.onPickWallpaper),
+                            ) {
+                                Image(
+                                    bitmap = preview,
+                                    contentDescription = stringResource(R.string.settings_wallpaper_pick),
+                                    contentScale = ContentScale.Crop,
+                                    alpha = uiState.wallpaperOpacity.coerceIn(0.1f, 1f),
+                                    modifier = Modifier.fillMaxWidth().fillMaxHeight(),
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .fillMaxHeight()
+                                        .background(scrimBase.copy(alpha = uiState.wallpaperScrimAlpha.coerceIn(0f, 0.85f)))
+                                )
+                            }
+                        }
+                        ArrowPreference(
+                            title = stringResource(R.string.settings_wallpaper_pick),
+                            summary = stringResource(R.string.settings_wallpaper_pick_summary),
+                            onClick = actions.onPickWallpaper,
+                        )
+                        if (hasFile) {
+                            var opacityValue by remember(uiState.wallpaperOpacity) { mutableFloatStateOf(uiState.wallpaperOpacity) }
+                            BasicComponent(
+                                title = stringResource(R.string.settings_wallpaper_opacity),
+                                summary = stringResource(R.string.settings_wallpaper_opacity_summary),
+                                endActions = {
+                                    Text(
+                                        text = "${(opacityValue * 100).roundToInt()}%",
+                                        color = colorScheme.onSurfaceVariantActions,
+                                        fontSize = textStyles.body2.fontSize,
+                                    )
+                                },
+                                bottomAction = {
+                                    Slider(
+                                        value = opacityValue,
+                                        onValueChange = { opacityValue = it },
+                                        onValueChangeFinished = { actions.onSetWallpaperOpacity(opacityValue) },
+                                        valueRange = 0.1f..1.0f,
+                                    )
+                                },
+                            )
+                            var scrimValue by remember(uiState.wallpaperScrimAlpha) { mutableFloatStateOf(uiState.wallpaperScrimAlpha) }
+                            BasicComponent(
+                                title = stringResource(R.string.settings_wallpaper_scrim),
+                                summary = stringResource(R.string.settings_wallpaper_scrim_summary),
+                                endActions = {
+                                    Text(
+                                        text = "${(scrimValue * 100).roundToInt()}%",
+                                        color = colorScheme.onSurfaceVariantActions,
+                                        fontSize = textStyles.body2.fontSize,
+                                    )
+                                },
+                                bottomAction = {
+                                    Slider(
+                                        value = scrimValue,
+                                        onValueChange = { scrimValue = it },
+                                        onValueChangeFinished = { actions.onSetWallpaperScrimAlpha(scrimValue) },
+                                        valueRange = 0.0f..0.85f,
+                                    )
+                                },
+                            )
+                            ArrowPreference(
+                                title = stringResource(R.string.settings_wallpaper_clear),
+                                summary = stringResource(R.string.settings_wallpaper_clear_summary),
+                                onClick = actions.onClearWallpaper,
+                            )
                         }
                     }
                 }

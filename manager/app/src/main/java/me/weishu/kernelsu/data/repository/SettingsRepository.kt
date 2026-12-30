@@ -10,6 +10,11 @@ interface SettingsRepository {
     var keyColor: Int
     var colorStyle: String
     var colorSpec: String
+    var wallpaperEnabled: Boolean
+    var wallpaperPath: String
+    var wallpaperVersion: Long
+    var wallpaperOpacity: Float
+    var wallpaperScrimAlpha: Float
     var enablePredictiveBack: Boolean
     var enableSwipeDismiss: Boolean
     var pagerInterceptionMode: Int

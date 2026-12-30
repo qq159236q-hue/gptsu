@@ -1,5 +1,6 @@
 package me.weishu.kernelsu.ui.viewmodel
 
+import android.net.Uri
 import android.system.OsConstants
 import android.widget.Toast
 import androidx.lifecycle.ViewModel
@@ -18,6 +19,7 @@ import me.weishu.kernelsu.data.repository.SettingsRepositoryImpl
 import me.weishu.kernelsu.ksuApp
 import me.weishu.kernelsu.ui.screen.settings.SettingsUiState
 import me.weishu.kernelsu.ui.theme.ColorMode
+import me.weishu.kernelsu.ui.theme.WallpaperStorage
 
 class SettingsViewModel(
     private val repo: SettingsRepository = SettingsRepositoryImpl()
@@ -48,6 +50,11 @@ class SettingsViewModel(
             val enableWebDebugging = repo.enableWebDebugging
             val colorStyle = repo.colorStyle
             val colorSpec = repo.colorSpec
+            val wallpaperEnabled = repo.wallpaperEnabled
+            val wallpaperPath = repo.wallpaperPath
+            val wallpaperVersion = repo.wallpaperVersion
+            val wallpaperOpacity = repo.wallpaperOpacity
+            val wallpaperScrimAlpha = repo.wallpaperScrimAlpha
             val isLkmMode = repo.isLkmMode()
 
             // Async loading for natives/features
@@ -111,6 +118,11 @@ class SettingsViewModel(
                     enableWebDebugging = enableWebDebugging,
                     colorStyle = colorStyle,
                     colorSpec = colorSpec,
+                    wallpaperEnabled = wallpaperEnabled,
+                    wallpaperPath = wallpaperPath,
+                    wallpaperVersion = wallpaperVersion,
+                    wallpaperOpacity = wallpaperOpacity,
+                    wallpaperScrimAlpha = wallpaperScrimAlpha,
                     suCompatStatus = suCompatStatus,
                     suCompatMode = suCompatMode,
                     isSuEnabled = isSuEnabled,
@@ -221,6 +233,70 @@ class SettingsViewModel(
     fun setColorSpec(spec: String) {
         repo.colorSpec = spec
         _uiState.update { it.copy(colorSpec = spec) }
+    }
+
+    fun setWallpaperEnabled(enabled: Boolean) {
+        repo.wallpaperEnabled = enabled
+        _uiState.update { it.copy(wallpaperEnabled = enabled) }
+    }
+
+    fun setWallpaperOpacity(opacity: Float) {
+        val clamped = opacity.coerceIn(0.1f, 1.0f)
+        repo.wallpaperOpacity = clamped
+        _uiState.update { it.copy(wallpaperOpacity = clamped) }
+    }
+
+    fun setWallpaperScrimAlpha(alpha: Float) {
+        val clamped = alpha.coerceIn(0.0f, 0.85f)
+        repo.wallpaperScrimAlpha = clamped
+        _uiState.update { it.copy(wallpaperScrimAlpha = clamped) }
+    }
+
+    fun setWallpaperFromUri(uri: Uri) {
+        viewModelScope.launch {
+            val savedPath = withContext(Dispatchers.IO) {
+                WallpaperStorage.saveWallpaperFromUri(ksuApp, uri)
+            }
+            if (savedPath != null) {
+                val version = System.currentTimeMillis()
+                repo.wallpaperPath = savedPath
+                repo.wallpaperVersion = version
+                repo.wallpaperEnabled = true
+                _uiState.update {
+                    it.copy(
+                        wallpaperEnabled = true,
+                        wallpaperPath = savedPath,
+                        wallpaperVersion = version,
+                    )
+                }
+                Toast.makeText(ksuApp, R.string.settings_wallpaper_updated, Toast.LENGTH_SHORT).show()
+            } else {
+                Toast.makeText(ksuApp, R.string.settings_wallpaper_failed, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    fun clearWallpaper() {
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) {
+                WallpaperStorage.clearWallpaper(ksuApp)
+            }
+            repo.wallpaperEnabled = false
+            repo.wallpaperPath = ""
+            repo.wallpaperVersion = 0L
+            repo.wallpaperOpacity = 0.85f
+            repo.wallpaperScrimAlpha = 0.35f
+            _uiState.update {
+                it.copy(
+                    wallpaperEnabled = false,
+                    wallpaperPath = "",
+                    wallpaperVersion = 0L,
+                    wallpaperOpacity = 0.85f,
+                    wallpaperScrimAlpha = 0.35f,
+                )
+            }
+            Toast.makeText(ksuApp, R.string.settings_wallpaper_cleared, Toast.LENGTH_SHORT).show()
+        }
     }
 
     fun setEnablePredictiveBack(enabled: Boolean) {

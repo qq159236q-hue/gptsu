@@ -59,6 +59,7 @@ import kotlinx.coroutines.flow.onEach
 import me.weishu.kernelsu.R
 import me.weishu.kernelsu.ui.component.miuix.effect.BgEffectBackground
 import me.weishu.kernelsu.ui.theme.LocalEnableBlur
+import me.weishu.kernelsu.ui.theme.LocalWallpaperActive
 import me.weishu.kernelsu.ui.theme.isInDarkTheme
 import me.weishu.kernelsu.ui.util.overScrollTopAppBar
 import me.weishu.kernelsu.ui.util.rememberBlurBackdrop
@@ -111,6 +112,7 @@ fun AboutScreenMiuix(
     val barBlurBackdrop = rememberBlurBackdrop(enableBlur)
 
     Scaffold(
+        containerColor = if (LocalWallpaperActive.current) Color.Transparent else colorScheme.surface,
         topBar = {
             GlassTopAppBar(
                 backdrop = barBlurBackdrop,

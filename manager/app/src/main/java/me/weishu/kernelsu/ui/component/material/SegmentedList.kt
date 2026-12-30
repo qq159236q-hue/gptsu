@@ -70,6 +70,7 @@ import androidx.compose.ui.unit.round
 import androidx.compose.ui.zIndex
 import kotlinx.coroutines.launch
 import me.weishu.kernelsu.ui.component.rememberControlledTextFieldState
+import me.weishu.kernelsu.ui.theme.LocalWallpaperActive
 import kotlin.math.roundToInt
 
 val LocalListItemShapes = compositionLocalOf<ListItemShapes?> { null }
@@ -82,11 +83,14 @@ private const val SegmentedSpringDamping = 0.9f
 annotation class SegmentedColumnDsl
 
 @Composable
-private fun defaultSegmentedColors(): ListItemColors = ListItemDefaults.segmentedColors(
-    containerColor = colorScheme.surfaceBright,
-    disabledContainerColor = colorScheme.surfaceBright,
-    supportingContentColor = colorScheme.onSurfaceVariant
-)
+private fun defaultSegmentedColors(): ListItemColors {
+    val bg = if (LocalWallpaperActive.current) colorScheme.surfaceBright.copy(alpha = 0.82f) else colorScheme.surfaceBright
+    return ListItemDefaults.segmentedColors(
+        containerColor = bg,
+        disabledContainerColor = bg,
+        supportingContentColor = colorScheme.onSurfaceVariant
+    )
+}
 
 @Composable
 private fun defaultSingleSegmentedShape(index: Int, count: Int): ListItemShapes {
